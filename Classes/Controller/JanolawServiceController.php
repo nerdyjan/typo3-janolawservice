@@ -207,6 +207,7 @@ class JanolawServiceController extends ActionController implements LoggerAwareIn
             $jsonDataEncoded = (string)json_encode($jsonData);
             $additionalOptions = [
                 'body' => $jsonDataEncoded,
+                'timeout' => 10,
                 // OR form data:
                 'headers' => [
                     'Content-Type' => 'application/json',

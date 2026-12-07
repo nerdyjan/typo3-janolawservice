@@ -16,6 +16,13 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class JanolawConfigurationUtility
 {
+    /** options for all requests to janolaw.de, the timeout (seconds) keeps a stalled server from blocking the page */
+    private const REQUEST_OPTIONS = [
+        'allow_redirects' => true,
+        'http_errors' => false,
+        'timeout' => 10,
+    ];
+
     public function __construct(
         private readonly RequestFactory $requestFactory
     ) {}
@@ -58,10 +65,7 @@ class JanolawConfigurationUtility
         if (isset($userid) && isset($shopid) && ($shopid != '') && ($userid != '')) {
             $base_url = 'https://www.janolaw.de/agb-service/shops/' . $userid . '/' . $shopid . '/';
 
-            $additionalOptions = [
-                'allow_redirects' => true,
-                'http_errors' => false,
-            ];
+            $additionalOptions = self::REQUEST_OPTIONS;
             $response = $this->requestFactory->request($base_url, 'GET', $additionalOptions);
             if ($response->getStatusCode() == '404' || $response->getStatusCode() == '404') {
                 return false;
@@ -75,10 +79,7 @@ class JanolawConfigurationUtility
     {
         $base_url = 'https://www.janolaw.de/agb-service/shops/';
 
-        $additionalOptions = [
-            'allow_redirects' => true,
-            'http_errors' => false,
-        ];
+        $additionalOptions = self::REQUEST_OPTIONS;
         $response = $this->requestFactory->request($base_url, 'GET', $additionalOptions);
 
         $version = 1;
@@ -213,7 +214,7 @@ class JanolawConfigurationUtility
     private function fetchUrl(string $url): string|false
     {
         try {
-            $response = $this->requestFactory->request($url, 'GET', ['allow_redirects' => true, 'http_errors' => false]);
+            $response = $this->requestFactory->request($url, 'GET', self::REQUEST_OPTIONS);
         } catch (\Throwable) {
             return false;
         }

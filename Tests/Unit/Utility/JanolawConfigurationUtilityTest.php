@@ -63,6 +63,26 @@ class JanolawConfigurationUtilityTest extends UnitTestCase
         self::assertStringContainsString('janolaw-pdflink', $content);
     }
 
+    #[Test] public function requestsToJanolawHaveATimeout()
+    {
+        $timeouts = [];
+        $requestFactory = $this->createMock(RequestFactory::class);
+        $requestFactory->method('request')->willReturnCallback(
+            static function (string $url, string $method, array $options) use (&$timeouts) {
+                $timeouts[] = $options['timeout'] ?? null;
+                return new Response(404);
+            }
+        );
+        $configUtil = new JanolawConfigurationUtility($requestFactory);
+
+        $configUtil->hasValidUserData(1, 1);
+        $configUtil->janolawGetVersion(1, 1, $this->debugMessage);
+        $configUtil->janolawGetContent('2', 'de', 'legaldetails', 1, 1, $this->debugMessage);
+
+        self::assertNotEmpty($timeouts);
+        self::assertSame([10], array_values(array_unique($timeouts)));
+    }
+
     #[Test] public function generatePdfContentTypo3TempExistsTest()
     {
         $pdfPath = Environment::getPublicPath() . '/typo3temp/';
