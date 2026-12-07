@@ -2,6 +2,7 @@
 
 namespace Janolaw\Janolawservice\Tests\Unit\Utility;
 
+use GuzzleHttp\Psr7\Response;
 use Janolaw\Janolawservice\Utility\JanolawConfigurationUtility;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\Environment;
@@ -40,6 +41,26 @@ class JanolawConfigurationUtilityTest extends UnitTestCase
         $requestFactory = new RequestFactory($guzzleClient);
         $this->requestFactory = new RequestFactory($guzzleClient);
         $this->configUtil = new JanolawConfigurationUtility($requestFactory);
+    }
+
+    #[Test] public function pdfLinkAloneDoesNotReplaceAMissingDocument()
+    {
+        // document text is missing, the PDF is delivered
+        $requestFactory = $this->createMock(RequestFactory::class);
+        $requestFactory->method('request')->willReturnCallback(
+            static fn(string $url) => str_ends_with($url, '.pdf')
+                ? new Response(200, [], '%PDF')
+                : new Response(404)
+        );
+        $configUtil = new JanolawConfigurationUtility($requestFactory);
+        $this->testFilesToDelete[] = Environment::getPublicPath() . '/typo3temp/janolaw/1/de_legaldetails.pdf';
+
+        foreach (['no_pdf', 'pdf_top', 'pdf_bottom'] as $pdf) {
+            $content = $configUtil->janolawGetContent('3m', 'de', 'legaldetails', 1, 1, $this->debugMessage, $pdf);
+            self::assertFalse($content, $pdf);
+        }
+        $content = $configUtil->janolawGetContent('3m', 'de', 'legaldetails', 1, 1, $this->debugMessage, 'only_pdf_link');
+        self::assertStringContainsString('janolaw-pdflink', $content);
     }
 
     #[Test] public function generatePdfContentTypo3TempExistsTest()

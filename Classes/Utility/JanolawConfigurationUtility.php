@@ -187,7 +187,9 @@ class JanolawConfigurationUtility
         $errorMessage = GeneralUtility::writeFileToTypo3tempDir(Environment::getPublicPath()
                                                                 . $pdfPath . '/' . $pdfName, $pdfContent);
 
-        if ($errorMessage == null) {
+        // Without the document text only "only_pdf_link" may return the link. Otherwise the lone link
+        // would be cached and would replace the stored fallback text.
+        if ($errorMessage == null && ($pdf === 'only_pdf_link' || (string)$content !== '')) {
             $pdfUrl = $pdfPath . '/' . $pdfName;
             $pdflink = "<p><a class='janolaw-pdflink' href='"
                        . $pdfUrl . "' target='_blank'>Download as PDF</a></p>";

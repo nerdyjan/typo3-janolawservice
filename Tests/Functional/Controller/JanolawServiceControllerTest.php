@@ -2,6 +2,8 @@
 
 namespace Janolaw\Janolawservice\Tests\Functional\Controller;
 
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\Attributes\Test;
 use Janolaw\Janolawservice\Controller\JanolawServiceController;
 use Janolaw\Janolawservice\Domain\Repository\JanolawServiceRepository;
@@ -116,5 +118,52 @@ class JanolawServiceControllerTest extends FunctionalTestCase
         //check on Fallback in Database
         $this->getAllRecords('tx_janolawservice_domain_model_janolawservice');
         $this->assertCSVDataSet(__DIR__ . '/../Fixtures/janolawservice_withoutexternal.csv');
+    }
+
+    #[Test]
+    public function storedContentIsUsedIfJanolawIsNotReachable()
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/janolawservice.csv');
+
+        $content = $this->createControllerWithoutConnection()->getJanolawContent(
+            self::LEGAL_DETAILS,
+            self::LANG,
+            self::PDF,
+            self::USERID_MULTILANGUAGE,
+            self::SHOPID_MULTILANGUAGE
+        );
+
+        self::assertSame('external content', $content);
+    }
+
+    #[Test]
+    public function connectionErrorIsNotHiddenWithoutStoredContent()
+    {
+        $this->expectException(ConnectException::class);
+
+        $this->createControllerWithoutConnection()->getJanolawContent(
+            self::LEGAL_DETAILS,
+            self::LANG,
+            self::PDF,
+            self::USERID_MULTILANGUAGE,
+            self::SHOPID_MULTILANGUAGE
+        );
+    }
+
+    private function createControllerWithoutConnection(): JanolawServiceController
+    {
+        $configUtil = $this->createMock(JanolawConfigurationUtility::class);
+        $configUtil->method('hasValidUserData')->willThrowException(
+            new ConnectException('not reachable', new Request('GET', 'https://www.janolaw.de/'))
+        );
+
+        return new JanolawServiceController(
+            $this->createMock(FrontendInterface::class),
+            $this->getContainer()->get(PersistenceManager::class),
+            $configUtil,
+            $this->createMock(RequestFactory::class),
+            $this->getContainer()->get(JanolawServiceRepository::class),
+            $this->createMock(ExtensionConfiguration::class),
+        );
     }
 }

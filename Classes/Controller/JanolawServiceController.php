@@ -7,6 +7,7 @@ namespace Janolaw\Janolawservice\Controller;
 use Janolaw\Janolawservice\Domain\Model\JanolawService;
 use Janolaw\Janolawservice\Domain\Repository\JanolawServiceRepository;
 use Janolaw\Janolawservice\Utility\JanolawConfigurationUtility;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -83,13 +84,6 @@ class JanolawServiceController extends ActionController implements LoggerAwareIn
 
         //if there is no valid cache content
         if ($content === false || $content === null) {
-            $validUserData = $this->configUtily->hasValidUserData($userid, $shopid);
-            $validVersion = $this->configUtily->janolawGetVersion($userid, $shopid, $debugMessage);
-            if (!($language === 'de') && !($validVersion === '3m')) {
-                // only in Version '3m' other languages are allowed, this parameter combination is invalid
-                $validUserData = false;
-            }
-
             /** @var JanolawService $janolawService */
             $janolawService = $this->getJanolawService(
                 $language,
@@ -99,33 +93,48 @@ class JanolawServiceController extends ActionController implements LoggerAwareIn
                 $pdf
             );
 
-            if (
-                $validUserData && (($validVersion == 1) || ($validVersion == 2) ||
-                                   ($validVersion == 3) || ($validVersion == '3m'))
-            ) {
-                $debugMessage .= 'No Cache exists - generate for Identifier  '
-                                 . $cacheIdentifier . ' and lifetime in seconds ' . $lifetime;
-                $content = $this->configUtily->janolawGetContent(
-                    $validVersion,
-                    $language,
-                    $type,
-                    $userid,
-                    $shopid,
-                    $debugMessage,
-                    $pdf
-                );
-                if (is_string($content) && $content !== '') {
-                    $this->cache->set(
-                        $cacheIdentifier,
-                        $content,
-                        $this->getCacheTags($language, $type, $userid, $shopid, $pdf),
-                        $lifetime
-                    );
-                    //set new content to database, fallback if connection to external janolaw server fails
-                    $janolawService->setExternal($content);
-                    $this->janolawServiceRepository->update($janolawService);
-                    $this->persistenceManager->persistAll();
+            $connectionError = null;
+            try {
+                $validUserData = $this->configUtily->hasValidUserData($userid, $shopid);
+                $validVersion = $this->configUtily->janolawGetVersion($userid, $shopid, $debugMessage);
+                if (!($language === 'de') && !($validVersion === '3m')) {
+                    // only in Version '3m' other languages are allowed, this parameter combination is invalid
+                    $validUserData = false;
                 }
+
+                if (
+                    $validUserData && (($validVersion == 1) || ($validVersion == 2) ||
+                                       ($validVersion == 3) || ($validVersion == '3m'))
+                ) {
+                    $debugMessage .= 'No Cache exists - generate for Identifier  '
+                                     . $cacheIdentifier . ' and lifetime in seconds ' . $lifetime;
+                    $content = $this->configUtily->janolawGetContent(
+                        $validVersion,
+                        $language,
+                        $type,
+                        $userid,
+                        $shopid,
+                        $debugMessage,
+                        $pdf
+                    );
+                    if (is_string($content) && $content !== '') {
+                        $this->cache->set(
+                            $cacheIdentifier,
+                            $content,
+                            $this->getCacheTags($language, $type, $userid, $shopid, $pdf),
+                            $lifetime
+                        );
+                        //set new content to database, fallback if connection to external janolaw server fails
+                        $janolawService->setExternal($content);
+                        $this->janolawServiceRepository->update($janolawService);
+                        $this->persistenceManager->persistAll();
+                    }
+                }
+            } catch (ClientExceptionInterface $connectionError) {
+                $this->logger?->warning(
+                    'janolaw server not reachable for user {userid} / shop {shopid}: {error}',
+                    ['userid' => $userid, 'shopid' => $shopid, 'error' => $connectionError->getMessage()]
+                );
             }
             if (!$content) {
                 //no content from external server, get value from database and set it to cache
@@ -139,6 +148,9 @@ class JanolawServiceController extends ActionController implements LoggerAwareIn
                         $this->getCacheTags($language, $type, $userid, $shopid, $pdf),
                         $lifetime
                     );
+                } elseif ($connectionError !== null) {
+                    // nothing to fall back to: fail instead of letting TYPO3 cache a page without the document
+                    throw $connectionError;
                 }
             }
         }
