@@ -3,6 +3,7 @@ Documentation-GENERATED-temp/
 tools/
 .Build/
 .idea/
+.vscode/
 Build/testing-docker/.env
 composer.lock
 .editorconfig

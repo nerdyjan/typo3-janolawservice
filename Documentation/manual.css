@@ -1,0 +1,4 @@
+/* styles for the PDF export of the manual, see .vscode/settings.json */
+h2, h3 { break-after: avoid; }
+img, tr, pre { break-inside: avoid; }
+pre, pre code, pre code.hljs { color: #222; }
