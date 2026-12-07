@@ -60,7 +60,7 @@
 		"typo3/cms": {
 			"app-dir": ".Build",
 			"extension-key": "janolawservice",
-			"version": "5.0.0",
+			"version": "5.1.0",
 			"web-dir": ".Build/Web",
 			"Package": {
 				"providesPackages": {}
