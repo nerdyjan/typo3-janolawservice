@@ -15,11 +15,11 @@
                                     <value>de</value>
                                 </numIndex>
                                 <numIndex index="1">
-                                    <label>Englisch (nur in Version 3)</label>
+                                    <label>Englisch (nur janolaw-Service Version 3)</label>
                                     <value>gb</value>
                                 </numIndex>
                                 <numIndex index="2">
-                                    <label>Franzoesisch (nur in Version 3)</label>
+                                    <label>Franzoesisch (nur janolaw-Service Version 3)</label>
                                     <value>fr</value>
                                 </numIndex>
                             </items>
@@ -48,7 +48,7 @@
                                     <value>datasecurity</value>
                                 </numIndex>
                                 <numIndex index="4">
-                                    <label>Muster-Widerrufsformular (nur in Version 3)</label>
+                                    <label>Muster-Widerrufsformular (nur janolaw-Service Version 3)</label>
                                     <value>model-withdrawal-form</value>
                                 </numIndex>
                             </items>
@@ -56,7 +56,7 @@
                         </config>
                     </settings.janolawservice.type>
                     <settings.janolawservice.pdflink>
-                        <label>PDF Link (nur in Version 3)</label>
+                        <label>PDF Link (nur janolaw-Service Version 3)</label>
                         <config>
                             <type>select</type>
                             <items>
